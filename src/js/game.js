@@ -7,7 +7,14 @@ import {
 
 const $ = (id) => document.getElementById(id);
 const rng = makeRng(Date.now());
-const storage = window.localStorage;
+const storage = (() => {
+  try {
+    return window.localStorage;
+  } catch {
+    const mem = new Map(); // storage blocked: keep progress for this visit only
+    return { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v) };
+  }
+})();
 let save = loadSave(storage);
 
 const START_LIVES = 5; // refilled at the start of every level
