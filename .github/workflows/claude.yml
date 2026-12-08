@@ -1,0 +1,49 @@
+# The factory floor. Claude picks up work from issues and PR comments:
+#   - open an issue with the "factory" label, or
+#   - mention @claude in an issue, PR comment or review.
+# Claude reads CLAUDE.md + specs/, writes the change and tests, and opens a PR.
+# Needs the ANTHROPIC_API_KEY (or CLAUDE_CODE_OAUTH_TOKEN) repository secret.
+name: Claude factory
+
+on:
+  issues:
+    types: [opened, labeled, assigned]
+  issue_comment:
+    types: [created]
+  pull_request_review_comment:
+    types: [created]
+  pull_request_review:
+    types: [submitted]
+
+jobs:
+  claude:
+    if: |
+      (github.event_name == 'issues' && (
+        contains(github.event.issue.labels.*.name, 'factory') ||
+        contains(github.event.issue.body, '@claude') ||
+        contains(github.event.issue.title, '@claude'))) ||
+      (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude')) ||
+      (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@claude')) ||
+      (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@claude'))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      id-token: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          label_trigger: factory
+          claude_args: |
+            --max-turns 40
+            --allowedTools "Bash(npm test),Bash(npm run *),Bash(node *),Bash(git *),Bash(gh pr create *),Bash(gh pr edit *),Bash(gh pr view *),Edit,Write,Read,Glob,Grep"

@@ -1,0 +1,16 @@
+name: Factory request
+description: Ask the factory (Claude) to build or fix something. It will open a PR that auto-merges when CI passes.
+labels: [factory]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What should change?
+      description: Describe the behavior you want, as a player or parent would see it.
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: How will we know it's done?
+      description: Acceptance criteria. Claude turns these into tests.

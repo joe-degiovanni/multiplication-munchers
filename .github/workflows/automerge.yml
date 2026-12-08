@@ -1,0 +1,22 @@
+# Lights-out merging: PRs labeled "factory" merge themselves once CI is green.
+# Requires "Allow auto-merge" in repo settings and a branch rule on main that
+# requires the "CI / test" check.
+name: Auto-merge factory PRs
+
+on:
+  pull_request_target:
+    types: [opened, labeled, synchronize, ready_for_review]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  enable-automerge:
+    if: contains(github.event.pull_request.labels.*.name, 'factory') && !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    steps:
+      - run: gh pr merge --auto --squash "$PR_URL"
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
