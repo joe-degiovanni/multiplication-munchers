@@ -2,7 +2,7 @@
 import {
   GRID_COLS, GRID_ROWS, MAX_FACTOR, buildBoard, recordResult, adjustChallenge,
   explainMistake, tierOf, newPlayer, loadSave, writeSave, recentAccuracy, factKey,
-  predictCorrect, makeRng,
+  predictCorrect, makeRng, normalizeMunchColor, darkenColor, DEFAULT_MUNCHER_COLOR,
 } from './engine.js';
 import { playMunch, playOops } from './sound.js';
 
@@ -21,16 +21,20 @@ let save = loadSave(storage);
 const START_LIVES = 5; // refilled at the start of every level
 const MONSTER_START_LEVEL = 3;
 
-const PLAYER_SVG = `<svg viewBox="0 0 100 100" aria-hidden="true">
+const playerSvg = (color) => {
+  const fill = normalizeMunchColor(color);
+  const edge = darkenColor(fill);
+  return `<svg viewBox="0 0 100 100" aria-hidden="true">
   <ellipse cx="50" cy="92" rx="30" ry="5" fill="rgba(0,0,0,.25)"/>
-  <circle cx="50" cy="52" r="38" fill="#46c46a" stroke="#1a5e2e" stroke-width="4"/>
+  <circle cx="50" cy="52" r="38" fill="${fill}" stroke="${edge}" stroke-width="4"/>
   <g class="mouth">
-    <path d="M24 58 Q50 88 76 58 Z" fill="#3b1020" stroke="#1a5e2e" stroke-width="3"/>
+    <path d="M24 58 Q50 88 76 58 Z" fill="#3b1020" stroke="${edge}" stroke-width="3"/>
     <path d="M34 60 l4 7 l4 -6 l4 7 l4 -7 l4 7 l4 -7 l4 6" fill="#fff" />
   </g>
   <circle cx="37" cy="36" r="10" fill="#fff"/><circle cx="63" cy="36" r="10" fill="#fff"/>
   <circle cx="39" cy="38" r="4.5" fill="#222"/><circle cx="61" cy="38" r="4.5" fill="#222"/>
 </svg>`;
+};
 
 const MONSTER_SVG = `<svg viewBox="0 0 100 100" aria-hidden="true">
   <ellipse cx="50" cy="92" rx="30" ry="5" fill="rgba(0,0,0,.25)"/>
@@ -372,7 +376,7 @@ function renderBoard() {
     d.classList.toggle('has-monster', hasMonster);
     let html = game.munched[i] ? '' : `<span class="label">${cell.label}</span>`;
     if (hasMonster) html += `<span class="creature monster">${MONSTER_SVG}</span>`;
-    if (hasPlayer) html += `<span class="creature player">${PLAYER_SVG}</span>`;
+    if (hasPlayer) html += `<span class="creature player">${playerSvg(player.settings.color)}</span>`;
     d.innerHTML = html;
     d.setAttribute('aria-label', `${game.munched[i] ? 'empty' : cell.label}${hasPlayer ? ', you are here' : ''}${hasMonster ? ', Grumble' : ''}`);
   });
@@ -491,6 +495,7 @@ function renderStats() {
   $('setting-monsters').checked = p.settings.monsters;
   $('setting-mode').value = p.settings.mode;
   $('setting-sound').checked = p.settings.sound !== false;
+  $('setting-color').value = normalizeMunchColor(p.settings.color);
   resetConfirm($('btn-reset'), "Reset this player's progress");
   resetConfirm($('btn-delete'), 'Remove this player');
 }
@@ -532,6 +537,17 @@ $('setting-monsters').addEventListener('change', (e) => {
 
 $('setting-sound').addEventListener('change', (e) => {
   player.settings.sound = e.target.checked;
+  persist();
+});
+
+$('setting-color').addEventListener('input', (e) => {
+  player.settings.color = normalizeMunchColor(e.target.value);
+  persist();
+});
+
+$('btn-color-reset').addEventListener('click', () => {
+  player.settings.color = DEFAULT_MUNCHER_COLOR;
+  $('setting-color').value = DEFAULT_MUNCHER_COLOR;
   persist();
 });
 
