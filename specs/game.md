@@ -23,6 +23,12 @@ first, then the code and tests. The factory (Claude) reads this before every tas
   MUNCH button, and tapping a cell walks one step toward it (tap your own cell to munch).
 - Right munch: +10 × level points, cell empties.
 - Wrong munch: lose a heart and see the correct fact (e.g. "6 × 7 = 42, not 48").
+- Every munch (right or wrong) animates the muncher: he lunges and his mouth
+  chomps open and shut. A short synthesized sound plays too: happy "nom nom"
+  chirp for a right munch, a soft gentle boop for a wrong one. Sounds are made
+  with Web Audio (no audio files) and can be turned off with the **Sound
+  effects** setting (`settings.sound`; missing in old saves means on). Animation
+  is shortened for players who prefer reduced motion.
 - 5 hearts, refilled every level. Out of hearts = game over, Play again restarts at level 1.
 - Grumbles (monsters) wander the board from level 3 (2 of them from level 7) and
   cost a heart when they bump you. They can be turned off in settings.
@@ -60,7 +66,7 @@ first, then the code and tests. The factory (Claude) reads this before every tas
 - Totals, overall and recent accuracy, facts tried, facts mastered
   (≥ 3 right and ≥ 85% right), levels cleared, best score.
 - 12 × 12 colored table of right/wrong per fact, and a "facts to practice" list.
-- Settings: Grumbles on/off, board type. Reset or remove the player (tap twice to confirm).
+- Settings: Grumbles on/off, sound effects on/off, board type. Reset or remove the player (tap twice to confirm).
 
 ## Non-goals
 - No build step, no frameworks, no dependencies. Plain HTML, CSS and ES modules

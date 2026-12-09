@@ -4,6 +4,7 @@ import {
   explainMistake, tierOf, newPlayer, loadSave, writeSave, recentAccuracy, factKey,
   predictCorrect, makeRng,
 } from './engine.js';
+import { playMunch, playOops } from './sound.js';
 
 const $ = (id) => document.getElementById(id);
 const rng = makeRng(Date.now());
@@ -23,8 +24,10 @@ const MONSTER_START_LEVEL = 3;
 const PLAYER_SVG = `<svg viewBox="0 0 100 100" aria-hidden="true">
   <ellipse cx="50" cy="92" rx="30" ry="5" fill="rgba(0,0,0,.25)"/>
   <circle cx="50" cy="52" r="38" fill="#46c46a" stroke="#1a5e2e" stroke-width="4"/>
-  <path d="M24 58 Q50 88 76 58 Z" fill="#3b1020" stroke="#1a5e2e" stroke-width="3"/>
-  <path d="M34 60 l4 7 l4 -6 l4 7 l4 -7 l4 7 l4 -7 l4 6" fill="#fff" />
+  <g class="mouth">
+    <path d="M24 58 Q50 88 76 58 Z" fill="#3b1020" stroke="#1a5e2e" stroke-width="3"/>
+    <path d="M34 60 l4 7 l4 -6 l4 7 l4 -7 l4 7 l4 -7 l4 6" fill="#fff" />
+  </g>
   <circle cx="37" cy="36" r="10" fill="#fff"/><circle cx="63" cy="36" r="10" fill="#fff"/>
   <circle cx="39" cy="38" r="4.5" fill="#222"/><circle cx="61" cy="38" r="4.5" fill="#222"/>
 </svg>`;
@@ -219,6 +222,8 @@ function munch() {
     persist();
     renderAll();
     $('board').children[i].classList.add('yum');
+    chomp(i);
+    if (soundOn()) playMunch();
     if (game.board.cells.every((c, j) => !c.correct || game.munched[j])) levelCleared();
   } else {
     recordResult(player, a, b, false);
@@ -226,6 +231,8 @@ function munch() {
     game.lives--;
     persist();
     renderHud();
+    chomp(i);
+    if (soundOn()) playOops();
     el.classList.remove('wrong');
     void el.offsetWidth; // restart the animation
     el.classList.add('wrong');
@@ -233,6 +240,19 @@ function munch() {
     if (game.lives <= 0) return gameOver(why);
     showMessage('Oops!', why, 'Got it');
   }
+}
+
+function soundOn() {
+  return player.settings.sound !== false; // old saves have no setting: on
+}
+
+// Make the muncher open wide and chomp (the CSS animation ends by itself).
+function chomp(i) {
+  const el = $('board').children[i].querySelector('.creature.player');
+  if (!el) return;
+  el.classList.remove('chomping');
+  void el.offsetWidth; // restart the animation
+  el.classList.add('chomping');
 }
 
 function levelCleared() {
@@ -470,6 +490,7 @@ function renderStats() {
 
   $('setting-monsters').checked = p.settings.monsters;
   $('setting-mode').value = p.settings.mode;
+  $('setting-sound').checked = p.settings.sound !== false;
   resetConfirm($('btn-reset'), "Reset this player's progress");
   resetConfirm($('btn-delete'), 'Remove this player');
 }
@@ -506,6 +527,11 @@ $('btn-stats-back').addEventListener('click', () => {
 
 $('setting-monsters').addEventListener('change', (e) => {
   player.settings.monsters = e.target.checked;
+  persist();
+});
+
+$('setting-sound').addEventListener('change', (e) => {
+  player.settings.sound = e.target.checked;
   persist();
 });
 
