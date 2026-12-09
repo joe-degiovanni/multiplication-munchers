@@ -5,6 +5,7 @@ import {
   adjustChallenge, buildBoard, makeRng, sigmoid, loadSave, writeSave,
   emptySave, explainMistake, GRID_COLS, GRID_ROWS, MAX_FACTOR, recentAccuracy,
   factInTier, tierOf, maybeUnlockTier, MAX_TIER,
+  normalizeMunchColor, darkenColor, DEFAULT_MUNCHER_COLOR,
 } from '../src/js/engine.js';
 
 const CELLS = GRID_COLS * GRID_ROWS;
@@ -194,4 +195,16 @@ test('older saves keep their tables', () => {
   const loaded = loadSave(storage);
   assert.equal(loaded.players.Old.tier, MAX_TIER);
   assert.equal(loaded.players.New.tier, 0);
+});
+
+test('muncher color: valid colors kept, anything else falls back to green', () => {
+  assert.equal(normalizeMunchColor('#FF00AA'), '#ff00aa');
+  assert.equal(normalizeMunchColor(undefined), DEFAULT_MUNCHER_COLOR);
+  assert.equal(normalizeMunchColor('red'), DEFAULT_MUNCHER_COLOR);
+  assert.equal(normalizeMunchColor('#12345'), DEFAULT_MUNCHER_COLOR);
+});
+
+test('darkenColor makes a darker outline', () => {
+  assert.equal(darkenColor('#ffffff', 0.5), '#808080');
+  assert.equal(darkenColor('nope'), darkenColor(DEFAULT_MUNCHER_COLOR));
 });

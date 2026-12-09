@@ -405,6 +405,28 @@ export function explainMistake(board, cell) {
   return `${value} is not in the ${n} times table. ${parts.join(', ')}.`;
 }
 
+// ------------------------------------------------------ muncher color ---
+
+export const DEFAULT_MUNCHER_COLOR = '#46c46a';
+
+/** A valid #rrggbb color (lowercase), or the default green for anything else. */
+export function normalizeMunchColor(value) {
+  return typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value)
+    ? value.toLowerCase()
+    : DEFAULT_MUNCHER_COLOR;
+}
+
+/** A darker shade of a #rrggbb color, used for the muncher's outline. */
+export function darkenColor(hex, factor = 0.45) {
+  const c = normalizeMunchColor(hex);
+  let out = '#';
+  for (let i = 1; i < 7; i += 2) {
+    const v = Math.round(parseInt(c.slice(i, i + 2), 16) * factor);
+    out += v.toString(16).padStart(2, '0');
+  }
+  return out;
+}
+
 // ---------------------------------------------------------- persistence ---
 
 export function emptySave() {

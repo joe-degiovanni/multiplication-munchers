@@ -66,7 +66,10 @@ first, then the code and tests. The factory (Claude) reads this before every tas
 - Totals, overall and recent accuracy, facts tried, facts mastered
   (≥ 3 right and ≥ 85% right), levels cleared, best score.
 - 12 × 12 colored table of right/wrong per fact, and a "facts to practice" list.
-- Settings: Grumbles on/off, sound effects on/off, board type. Reset or remove the player (tap twice to confirm).
+- Settings: Grumbles on/off, sound effects on/off, muncher color, board type.
+  The **Muncher color** picker (`settings.color`, a `#rrggbb` string; missing or
+  invalid means the default green `#46c46a`) recolors the player's muncher on the
+  board; the outline is a darker shade. A "Back to green" button resets it. Reset or remove the player (tap twice to confirm).
 
 ## Non-goals
 - No build step, no frameworks, no dependencies. Plain HTML, CSS and ES modules
