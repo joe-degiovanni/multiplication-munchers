@@ -6,6 +6,9 @@ export const GRID_COLS = 6;
 export const GRID_ROWS = 5;
 export const TARGET_ACCURACY = 0.66;
 export const RECENT_WINDOW = 30;
+export const UNLOCK_ACCURACY = 0.8; // needed on the tables so far to unlock more
+export const UNLOCK_MIN_ANSWERS = 20; // answers needed before we trust that accuracy
+export const TIER_WINDOW = 30;
 export const STORAGE_KEY = 'multiplication-munchers.v1';
 
 export const START_LEVELS = {
@@ -33,6 +36,52 @@ export function allFacts() {
     for (let b = a; b <= MAX_FACTOR; b++) facts.push([a, b]);
   }
   return facts;
+}
+
+// ---------------------------------------------------------------- tiers ---
+
+// Times tables are introduced in groups, easiest to remember first. The 1s are
+// always included. A player moves to the next group once their accuracy on the
+// tables unlocked so far is UNLOCK_ACCURACY or better.
+export const TABLE_TIERS = [[2, 5, 10], [3, 4], [6, 7, 8, 9], [11, 12]];
+export const MAX_TIER = TABLE_TIERS.length - 1;
+// While tables are still locked, boards stay friendly so 80% is reachable.
+const LEARNING_CHALLENGE_CAP = 0.4;
+
+export function tierOf(player) {
+  const t = player.tier;
+  return Number.isInteger(t) ? Math.max(0, Math.min(MAX_TIER, t)) : 0;
+}
+
+/** Set of tables (factors) available at a tier. */
+export function unlockedTables(tier) {
+  const set = new Set([1]);
+  for (let t = 0; t <= tier && t < TABLE_TIERS.length; t++) TABLE_TIERS[t].forEach((n) => set.add(n));
+  return set;
+}
+
+/** Both factors are unlocked: the fact can be a target or a right answer. */
+export function factInTier(tier, a, b) {
+  const set = unlockedTables(tier);
+  return set.has(a) && set.has(b);
+}
+
+/** At least one factor is unlocked: fine as a wrong answer on an easy board. */
+function factTouchesTier(tier, a, b) {
+  const set = unlockedTables(tier);
+  return set.has(a) || set.has(b);
+}
+
+/** Move up a group if accuracy on the unlocked tables is high enough. Returns true if it did. */
+export function maybeUnlockTier(player) {
+  const tier = tierOf(player);
+  const recent = player.tierRecent ?? [];
+  if (tier >= MAX_TIER || recent.length < UNLOCK_MIN_ANSWERS) return false;
+  const acc = recent.reduce((s, r) => s + r, 0) / recent.length;
+  if (acc < UNLOCK_ACCURACY) return false;
+  player.tier = tier + 1;
+  player.tierRecent = [];
+  return true;
 }
 
 // How hard each times table feels, on a logit scale (lower = easier).
@@ -72,6 +121,8 @@ export function newPlayer(name, startLevel = 'beginner') {
     skill: START_LEVELS[startLevel] ?? START_LEVELS.beginner,
     challenge: 0.3, // 0..1, how tricky the wrong answers on the board are
     facts: {}, // key -> { right, wrong, offset }
+    tier: 0, // how many groups of tables are unlocked (see TABLE_TIERS)
+    tierRecent: [], // recent results since the last unlock, 1 = right, 0 = wrong
     recent: [], // last RECENT_WINDOW results, 1 = right, 0 = wrong
     totalRight: 0,
     totalWrong: 0,
@@ -126,6 +177,9 @@ export function recordResult(player, a, b, correct) {
   s.offset = Math.max(-3, Math.min(3, s.offset));
   player.recent.push(r);
   if (player.recent.length > RECENT_WINDOW) player.recent.shift();
+  if (!player.tierRecent) player.tierRecent = [];
+  player.tierRecent.push(r);
+  if (player.tierRecent.length > TIER_WINDOW) player.tierRecent.shift();
 }
 
 /**
@@ -139,7 +193,9 @@ export function adjustChallenge(player, levelRight, levelWrong) {
   const recent = recentAccuracy(player) ?? levelAcc;
   const acc = 0.5 * levelAcc + 0.5 * recent;
   player.challenge += 0.6 * (acc - TARGET_ACCURACY);
-  player.challenge = Math.max(0, Math.min(1, player.challenge));
+  const cap = tierOf(player) < MAX_TIER ? LEARNING_CHALLENGE_CAP : 1;
+  player.challenge = Math.max(0, Math.min(cap, player.challenge));
+  maybeUnlockTier(player);
 }
 
 // ------------------------------------------------------------ choosing ---
@@ -197,7 +253,8 @@ export function factWeight(player, a, b) {
 
 export function pickTargetFact(player, rng) {
   // 1 × 1 makes a dull board ("Equals 1"), so it is never the target.
-  const facts = allFacts().filter(([a, b]) => b > 1);
+  const tier = tierOf(player);
+  const facts = allFacts().filter(([a, b]) => b > 1 && factInTier(tier, a, b));
   const weights = facts.map(([a, b]) => factWeight(player, a, b));
   return weightedPick(facts, weights, rng);
 }
@@ -245,7 +302,8 @@ function numCorrectCells(rng) {
 /** "Equals 24": cells show a × b, munch the ones that make the target. */
 export function buildEqualsBoard(player, rng, a, b) {
   const target = a * b;
-  const pairs = factorPairs(target);
+  const tier = tierOf(player);
+  const pairs = factorPairs(target).filter(([x, y]) => factInTier(tier, x, y));
   const nCorrect = numCorrectCells(rng);
   const cells = [];
   for (let i = 0; i < nCorrect; i++) {
@@ -255,7 +313,9 @@ export function buildEqualsBoard(player, rng, a, b) {
   }
 
   // Wrong answers: some tricky (close product / off by one), the rest easy.
-  const others = allFacts().filter(([x, y]) => x * y !== target);
+  const others = allFacts().filter(
+    ([x, y]) => x * y !== target && factTouchesTier(tier, x, y),
+  );
   const tricky = (x, y) => {
     const near = Math.abs(x * y - target) <= Math.max(3, target * 0.2);
     const offByOne =
@@ -351,12 +411,24 @@ export function emptySave() {
   return { version: 1, current: null, players: {} };
 }
 
+/** Saves from before table groups existed: players who already played keep every table. */
+function migratePlayers(data) {
+  for (const p of Object.values(data.players)) {
+    if (!p || typeof p !== 'object') continue;
+    if (!Number.isInteger(p.tier)) {
+      p.tier = (p.totalRight ?? 0) + (p.totalWrong ?? 0) > 0 ? MAX_TIER : 0;
+    }
+    if (!Array.isArray(p.tierRecent)) p.tierRecent = [];
+  }
+}
+
 export function loadSave(storage) {
   try {
     const raw = storage.getItem(STORAGE_KEY);
     if (!raw) return emptySave();
     const data = JSON.parse(raw);
     if (!data || typeof data !== 'object' || !data.players) return emptySave();
+    migratePlayers(data);
     return data;
   } catch {
     return emptySave();
