@@ -8,9 +8,10 @@ writes the code, CI decides whether it ships. Nobody needs to edit code by hand.
    template) or mentions `@claude` on an issue or PR.
 2. `.github/workflows/claude.yml` runs Claude Code on it.
 3. Claude updates `specs/game.md` if behavior changes, then the code, then tests.
-4. Claude opens a PR with the **factory** label (`gh pr create --label factory`).
+4. Claude opens a PR with the **factory** label (`gh pr create --label factory`)
+   and turns on auto-merge (`gh pr merge --auto --squash`).
 5. `.github/workflows/ci.yml` runs `npm test` and the site check.
-6. `.github/workflows/automerge.yml` squash-merges the PR once CI is green.
+6. GitHub squash-merges the PR once CI is green.
 7. `.github/workflows/pages.yml` re-runs tests and deploys `src/` to GitHub Pages.
 
 ## Layout
