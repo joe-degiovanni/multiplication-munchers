@@ -42,6 +42,20 @@ first, then the code and tests. The factory (Claude) reads this before every tas
   each level it moves toward keeping accuracy at **66%**.
 - Players start easy and move up as they get things right.
 
+## Table groups (baseline first)
+- Tables are introduced in groups: **2, 5, 10** (with 1s) first, then **3, 4**,
+  then **6, 7, 8, 9**, then **11, 12**. A new player starts with the first group
+  whatever starting level they pick.
+- Locked tables never appear as a target or a right answer. "Multiples of N"
+  boards only use unlocked N. Wrong answers on "Equals" boards may include a
+  locked table only when the other factor is unlocked.
+- The next group unlocks (checked after each level) when accuracy on the tables
+  unlocked so far is **80% or higher** over at least 20 answers. The count starts
+  fresh after each unlock, so each group must be learned before the next.
+- While groups are still locked, challenge is capped at 0.4 so 80% is reachable.
+- Saves from before groups existed: players with any history keep all tables;
+  empty players start at the first group. Stored as `tier` (0–3) and `tierRecent`.
+
 ## Progress screen
 - Totals, overall and recent accuracy, facts tried, facts mastered
   (≥ 3 right and ≥ 85% right), levels cleared, best score.

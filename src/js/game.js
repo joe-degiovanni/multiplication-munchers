@@ -1,7 +1,7 @@
 // UI and game loop. All learning logic lives in engine.js.
 import {
   GRID_COLS, GRID_ROWS, MAX_FACTOR, buildBoard, recordResult, adjustChallenge,
-  explainMistake, newPlayer, loadSave, writeSave, recentAccuracy, factKey,
+  explainMistake, tierOf, newPlayer, loadSave, writeSave, recentAccuracy, factKey,
   predictCorrect, makeRng,
 } from './engine.js';
 
@@ -236,7 +236,9 @@ function munch() {
 }
 
 function levelCleared() {
+  const tierBefore = tierOf(player);
   adjustChallenge(player, game.levelRight, game.levelWrong);
+  const unlocked = tierOf(player) > tierBefore;
   player.levelsCleared++;
   game.score += 50 * game.level;
   persist();
@@ -246,7 +248,7 @@ function levelCleared() {
   const cheer = game.levelWrong === 0 ? 'Perfect munching!' : 'Nice work!';
   showMessage(
     'Level cleared!',
-    `${cheer}<br>${game.levelRight} right, ${game.levelWrong} wrong (${pct}%).<br>Bonus +${50 * game.level}`,
+    `${cheer}<br>${game.levelRight} right, ${game.levelWrong} wrong (${pct}%).<br>Bonus +${50 * game.level}${unlocked ? '<br>New times tables unlocked!' : ''}`,
     'Next level',
     () => {
       game.level++;

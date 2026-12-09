@@ -4,6 +4,7 @@ import {
   allFacts, factKey, factorPairs, baseDifficulty, newPlayer, recordResult,
   adjustChallenge, buildBoard, makeRng, sigmoid, loadSave, writeSave,
   emptySave, explainMistake, GRID_COLS, GRID_ROWS, MAX_FACTOR, recentAccuracy,
+  factInTier, tierOf, maybeUnlockTier, MAX_TIER,
 } from '../src/js/engine.js';
 
 const CELLS = GRID_COLS * GRID_ROWS;
@@ -143,4 +144,54 @@ test('save round-trips through storage and survives junk', () => {
   assert.equal(loadSave(storage).players.Ava.name, 'Ava');
   mem.set('multiplication-munchers.v1', '{not json');
   assert.deepEqual(loadSave(storage), emptySave());
+});
+
+test('new players only see multiples of 2, 5 and 10 at first', () => {
+  const rng = makeRng(31);
+  const player = newPlayer('kid', 'advanced');
+  assert.equal(tierOf(player), 0);
+  for (let i = 0; i < 300; i++) {
+    const board = buildBoard(player, rng);
+    for (const cell of board.cells.filter((c) => c.correct && board.mode === 'equals')) {
+      assert.ok(factInTier(0, ...cell.fact), cell.label);
+    }
+    if (board.mode === 'multiples') assert.ok([1, 2, 5, 10].includes(board.target), board.rule);
+  }
+});
+
+test('new tables unlock only at 80% accuracy', () => {
+  const p = newPlayer('x');
+  for (let i = 0; i < 30; i++) recordResult(p, 2, 5, i % 4 !== 0); // 75%
+  assert.equal(maybeUnlockTier(p), false);
+  assert.equal(p.tier, 0);
+  for (let i = 0; i < 30; i++) recordResult(p, 2, 5, true);
+  assert.equal(maybeUnlockTier(p), true);
+  assert.equal(p.tier, 1);
+  assert.ok(factInTier(1, 3, 4));
+  assert.ok(!factInTier(1, 6, 4));
+  assert.equal(maybeUnlockTier(p), false, 'needs fresh answers on the new group');
+});
+
+test('tables unlock in order and stop at the last group', () => {
+  const p = newPlayer('x');
+  for (let t = 1; t <= MAX_TIER + 2; t++) {
+    for (let i = 0; i < 20; i++) recordResult(p, 2, 5, true);
+    maybeUnlockTier(p);
+    assert.equal(p.tier, Math.min(t, MAX_TIER));
+  }
+});
+
+test('older saves keep their tables', () => {
+  const mem = new Map();
+  const storage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v) };
+  const save = emptySave();
+  save.players.Old = newPlayer('Old');
+  save.players.Old.totalRight = 40;
+  delete save.players.Old.tier;
+  save.players.New = newPlayer('New');
+  delete save.players.New.tier;
+  writeSave(storage, save);
+  const loaded = loadSave(storage);
+  assert.equal(loaded.players.Old.tier, MAX_TIER);
+  assert.equal(loaded.players.New.tier, 0);
 });
