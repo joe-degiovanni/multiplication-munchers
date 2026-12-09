@@ -15,6 +15,11 @@ on:
   pull_request_review:
     types: [submitted]
 
+# One run per issue/PR at a time, so a label and an @claude comment can't race.
+concurrency:
+  group: claude-${{ github.event.issue.number || github.event.pull_request.number }}
+  cancel-in-progress: false
+
 jobs:
   claude:
     if: |
@@ -46,4 +51,5 @@ jobs:
           label_trigger: factory
           claude_args: |
             --max-turns 40
+            --append-system-prompt "You are the factory. Follow CLAUDE.md. When working on an issue, finish by opening a pull request against main yourself with: gh pr create --base main --label factory --title '<short title>' --body 'Closes #<issue number>. <summary>'. Do not just post a Create PR link. If the issue's branch already has commits for this task, build on them instead of starting over."
             --allowedTools "Bash(npm test),Bash(npm run *),Bash(node *),Bash(git *),Bash(gh pr create *),Bash(gh pr edit *),Bash(gh pr view *),Edit,Write,Read,Glob,Grep"
