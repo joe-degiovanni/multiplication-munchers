@@ -19,7 +19,7 @@ Changes come from issues, not hand edits. See [CLAUDE.md](CLAUDE.md) for the rul
 1. Open an issue with the **Factory request** template (it adds the `factory` label),
    or mention `@claude` on an issue or PR.
 2. Claude Code (GitHub Action) reads [specs/game.md](specs/game.md), makes the change
-   with tests, and opens a PR labeled `factory`.
+   with tests, opens a PR labeled `factory`, and turns on auto-merge.
 3. CI runs the tests. When green, the PR auto-merges.
 4. Merges to `main` deploy to GitHub Pages.
 
