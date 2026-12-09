@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <title>Multiplication Munchers</title>
+  <meta name="claude:search" content="An arcade-style math game for practicing multiplication facts up to 12 x 12. Players move a green muncher around a grid and munch the problems or numbers that match the rule, like Equals 24 or Multiples of 7, while dodging wandering monsters. Each player has a saved profile, the difficulty adapts to them, and a progress screen shows a colored times table of right and wrong answers.">
+  <meta name="description" content="Munch your way through the times tables up to 12 × 12.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='55' r='42' fill='%2346c46a'/><path d='M20 60 Q50 95 80 60 Z' fill='%23332'/><circle cx='36' cy='38' r='9' fill='white'/><circle cx='64' cy='38' r='9' fill='white'/></svg>">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main id="app">
+    <!-- Choose or create a player -->
+    <section id="screen-players" class="screen active" aria-labelledby="title">
+      <h1 id="title">Multiplication <span>Munchers</span></h1>
+      <p class="tagline">Munch the right answers. Dodge the Grumbles. Learn your times tables!</p>
+
+      <div class="card">
+        <h2>Who's playing?</h2>
+        <div id="player-list" class="player-list"></div>
+        <form id="new-player-form" class="new-player">
+          <label>Name <input id="new-player-name" maxlength="16" autocomplete="off" required></label>
+          <label>Start
+            <select id="new-player-level">
+              <option value="beginner">Just starting (easy)</option>
+              <option value="middle">Know some (medium)</option>
+              <option value="advanced">Know most (hard)</option>
+            </select>
+          </label>
+          <button type="submit" class="btn primary">Add player</button>
+        </form>
+      </div>
+
+      <details class="card how">
+        <summary>How to play</summary>
+        <ul>
+          <li>The top of the screen tells you what to munch, like <b>Equals 24</b> or <b>Multiples of 7</b>.</li>
+          <li>Move with the <b>arrow keys</b> (or W A S D). Munch with <b>Space</b> or <b>Enter</b>.</li>
+          <li>On a tablet, tap a square to walk to it, then tap your muncher to munch.</li>
+          <li>Munch every right answer to clear the level. A wrong munch costs a heart. You get 5 hearts each level.</li>
+          <li>Watch out for Grumbles from level 3. They don't like being bumped into!</li>
+          <li>The game learns what you know and mixes in easier and harder facts to keep it just right.</li>
+        </ul>
+      </details>
+    </section>
+
+    <!-- The game board -->
+    <section id="screen-game" class="screen" aria-label="Game">
+      <header class="hud">
+        <div class="hud-left">
+          <span id="hud-player" class="pill"></span>
+          <span class="pill">Level <b id="hud-level">1</b></span>
+        </div>
+        <div id="hud-rule" class="rule" aria-live="polite"></div>
+        <div class="hud-right">
+          <span class="pill">Score <b id="hud-score">0</b></span>
+          <span id="hud-lives" class="pill lives" aria-label="Lives"></span>
+        </div>
+      </header>
+
+      <div class="board-wrap">
+        <div id="board" class="board" role="grid" aria-label="Game board"></div>
+        <div id="message" class="message hidden" role="dialog" aria-live="assertive">
+          <div class="message-box">
+            <div id="message-title" class="message-title"></div>
+            <div id="message-body" class="message-body"></div>
+            <button id="message-ok" class="btn primary">OK</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="controls" aria-label="Touch controls">
+        <div class="dpad">
+          <button class="btn dir up" data-dir="up" aria-label="Up">▲</button>
+          <button class="btn dir left" data-dir="left" aria-label="Left">◀</button>
+          <button class="btn dir munch" data-dir="munch" aria-label="Munch">MUNCH</button>
+          <button class="btn dir right" data-dir="right" aria-label="Right">▶</button>
+          <button class="btn dir down" data-dir="down" aria-label="Down">▼</button>
+        </div>
+      </div>
+
+      <footer class="game-footer">
+        <span id="hud-accuracy" class="muted"></span>
+        <span>
+          <button id="btn-game-stats" class="btn small">My progress</button>
+          <button id="btn-quit" class="btn small">Quit</button>
+        </span>
+      </footer>
+    </section>
+
+    <!-- Progress / stats -->
+    <section id="screen-stats" class="screen" aria-labelledby="stats-title">
+      <h2 id="stats-title">Progress</h2>
+      <div id="stats-summary" class="stats-summary"></div>
+      <div class="card">
+        <h3>Times table</h3>
+        <p class="muted">Green means you usually get it right. Red means it needs practice. Grey means not tried yet.</p>
+        <div class="table-scroll"><table id="stats-table" class="stats-table"></table></div>
+      </div>
+      <div class="card">
+        <h3>Facts to practice</h3>
+        <ul id="stats-practice" class="practice-list"></ul>
+      </div>
+      <div class="card settings">
+        <h3>Settings</h3>
+        <label><input type="checkbox" id="setting-monsters"> Grumbles (monsters)</label>
+        <label>Board type
+          <select id="setting-mode">
+            <option value="mix">Mix it up</option>
+            <option value="equals">Equals (6 × 4)</option>
+            <option value="multiples">Multiples (24, 30, 36…)</option>
+          </select>
+        </label>
+        <button id="btn-reset" class="btn danger">Reset this player's progress</button>
+        <button id="btn-delete" class="btn danger">Remove this player</button>
+      </div>
+      <div class="row">
+        <button id="btn-stats-back" class="btn primary">Back</button>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="js/game.js"></script>
+</body>
+</html>

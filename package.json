@@ -1,0 +1,12 @@
+{
+  "name": "multiplication-munchers",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A static HTML + JavaScript munching game for practicing multiplication facts up to 12 × 12.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "start": "npx --yes serve src"
+  },
+  "license": "MIT"
+}
